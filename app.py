@@ -1,3 +1,4 @@
+import calendar
 import datetime
 import html
 import os
@@ -98,24 +99,45 @@ if "result_range" not in st.session_state:
 if "query_error" not in st.session_state:
   st.session_state.query_error = None
 
+def _subtract_months(d: datetime.date, months: int) -> datetime.date:
+  total_months = d.year * 12 + (d.month - 1) - months
+  year, month_idx = divmod(total_months, 12)
+  month = month_idx + 1
+  day = min(d.day, calendar.monthrange(year, month)[1])
+  return datetime.date(year, month, day)
+
+
 panel_placeholder = st.empty()
 run_clicked = False
 
 with panel_placeholder.expander(
     "📅 點我設定查詢日期範圍", expanded=st.session_state.date_panel_expanded
 ):
+  presets = [
+      ("近1個月", 1),
+      ("近2個月", 2),
+      ("近1季", 3),
+      ("近半年", 6),
+      ("近1年", 12),
+  ]
+  preset_cols = st.columns(len(presets))
+  for col, (label, months) in zip(preset_cols, presets):
+    with col:
+      if st.button(label, key=f"preset_{months}", use_container_width=True):
+        st.session_state.end_date = default_end
+        st.session_state.start_date = _subtract_months(default_end, months)
+        run_clicked = True
+
   col1, col2 = st.columns(2)
   with col1:
-    start_date = st.date_input("起始日期", value=st.session_state.start_date)
+    start_date = st.date_input("起始日期", key="start_date")
   with col2:
-    end_date = st.date_input("結束日期", value=st.session_state.end_date)
-
-  st.session_state.start_date = start_date
-  st.session_state.end_date = end_date
+    end_date = st.date_input("結束日期", key="end_date")
 
   btn_col, credit_col = st.columns([2, 3])
   with btn_col:
-    run_clicked = st.button("🚀 開始計算排行", type="primary")
+    if st.button("🚀 開始計算排行", type="primary"):
+      run_clicked = True
   with credit_col:
     st.caption("[https://herman917.github.io/herman-home/](https://herman917.github.io/herman-home/)")
 
