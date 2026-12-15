@@ -452,11 +452,32 @@ def _get_online_count(ttl_sec: int = 120) -> int:
   return max(1, len(sessions))
 
 
+def _get_visit_count(work_url: str, work_name: str) -> str:
+  if '_visit_count_text' in st.session_state:
+    return st.session_state['_visit_count_text']
+  import json
+  import urllib.parse
+  import urllib.request
+  gas_endpoint = 'https://script.google.com/macros/s/AKfycbyHs9OjJ9xWq92qXpXhTWwlvGhbi77CUK9EoCWVsPdKxpbwBpyZ8p4Sg4VeD1er_LGE/exec'
+  qs = urllib.parse.urlencode({'action': 'visit', 'url': work_url, 'name': work_name})
+  text = '--'
+  try:
+    with urllib.request.urlopen(f'{gas_endpoint}?{qs}', timeout=4) as resp:
+      data = json.loads(resp.read().decode('utf-8'))
+      if data.get('ok') and data.get('count') is not None:
+        text = f"{int(data['count']):,}"
+  except Exception:
+    pass
+  st.session_state['_visit_count_text'] = text
+  return text
+
+
 online_total = 1027 + _get_online_count()
+visit_total = _get_visit_count('https://etftop30.streamlit.app', 'ETF績效排行查詢')
 st.markdown(
   '<div style="text-align:center;margin-top:28px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.25);font-size:12px;line-height:1.8;">'
   '<div>👋 <a href="https://herman917.github.io/herman-home/" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:none;">https://herman917.github.io/herman-home/</a></div>'
-  f'<div style="color:#94a3b8;">在線人數: {online_total}</div>'
+  f'<div style="color:#94a3b8;">在線人數: {online_total} ｜ 瀏覽次數: {visit_total}</div>'
   '</div>',
   unsafe_allow_html=True,
 )
